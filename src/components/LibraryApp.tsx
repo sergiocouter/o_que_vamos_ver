@@ -25,7 +25,8 @@ import {
   X,
 } from 'lucide-react'
 import { addItem, DEMO_USER_ID, listItems, removeItem, saveMyRating, updateItem } from '../services/library'
-import { getIptvAvailability } from '../services/iptv'
+import { getIptvInfo } from '../services/iptv'
+import { SportsPick } from './SportsPick'
 import { getDailyRecommendation } from '../lib/dailyRecommendation'
 import { clearPendingInvite, getPendingInvite, inviteLink } from '../lib/invite'
 import { formatRating } from '../lib/ratings'
@@ -78,8 +79,9 @@ const addedLabel = (value: string) => {
 
 export function LibraryApp({ household, userId, displayName, isDemo, onSignOut }: LibraryAppProps) {
   const [items, setItems] = useState<LibraryItem[]>([])
-  // Selo "Tem no IPTV": ids dos títulos que existem no catálogo do provedor.
+  // Selo "Tem no IPTV" (ids dos títulos no catálogo do provedor) e canais do card de esporte.
   const [inIptv, setInIptv] = useState<ReadonlySet<string>>(() => new Set())
+  const [sportsChannels, setSportsChannels] = useState<string[]>([])
   const [mediaFilter, setMediaFilter] = useState<'all' | MediaType>('all')
   const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(true)
@@ -108,13 +110,17 @@ export function LibraryApp({ household, userId, displayName, isDemo, onSignOut }
   const itemsRef = useRef(items)
   itemsRef.current = items
   useEffect(() => {
-    if (!iptvQueryKey) return
+    // Espera a lista carregar (mesmo vazia, para o card de esporte aparecer).
+    if (loading) return
     const controller = new AbortController()
-    getIptvAvailability(itemsRef.current, controller.signal)
-      .then(setInIptv)
+    getIptvInfo(itemsRef.current, controller.signal)
+      .then(({ available, sports }) => {
+        setInIptv(available)
+        setSportsChannels((current) => (current.join('|') === sports.join('|') ? current : sports))
+      })
       .catch(() => undefined)
     return () => controller.abort()
-  }, [iptvQueryKey])
+  }, [loading, iptvQueryKey])
 
   // Link de convite aberto por quem já tem casa: descarta e, se for de outra casa, avisa.
   const showsInviteNotice = useRef(toast !== null)
@@ -402,11 +408,12 @@ export function LibraryApp({ household, userId, displayName, isDemo, onSignOut }
             <div className="mini-avatars" title="Lista compartilhada"><span>{displayName.slice(0, 1).toUpperCase()}</span><span>+</span><small>lista da casa</small></div>
           </section>
 
-          <section className="dashboard-cards">
+          <section className={sportsChannels.length ? 'dashboard-cards with-sports' : 'dashboard-cards'}>
             <article className="insight-card main-insight">
               <div><span className="insight-icon"><Sparkles size={19} /></span><span className="eyebrow light">INDICAÇÃO DO DIA</span><h2>{dailyRecommendation ? dailyRecommendation.item.title : loading ? 'Escolhendo a indicação de hoje...' : 'Sua lista está pronta para novas histórias.'}</h2><p>{dailyRecommendation?.reason ?? (loading ? 'Um instante enquanto olhamos a lista da casa.' : 'Adicione um título que alguém indicou.')}</p><button onClick={() => dailyRecommendation ? openTitle(dailyRecommendation.item) : openAdd()}>{dailyRecommendation ? 'Ver indicação' : 'Adicionar agora'} <Play size={15} /></button></div>
               {dailyRecommendation?.item.posterUrl ? <div className="daily-pick-poster"><Poster src={dailyRecommendation.item.posterUrl} title={dailyRecommendation.item.title} /></div> : <div className="insight-art"><span className="art-disc" /><Clapperboard size={54} /></div>}
             </article>
+            {sportsChannels.length > 0 && <SportsPick channels={sportsChannels} />}
             <article className="stat-card" role="button" tabIndex={0} onClick={() => showList('watchlist')} onKeyDown={(event) => event.key === 'Enter' && showList('watchlist')} aria-label={`Ver ${counts.watchlist} títulos na fila`}><span className="stat-icon warm"><Flame size={20} /></span><span><strong>{counts.watchlist}</strong><small>na fila</small></span><p>{counts.watchlist ? 'Escolham o próximo!' : 'Fila zerada'}</p></article>
             <article className="stat-card" role="button" tabIndex={0} onClick={() => showList('watching')} onKeyDown={(event) => event.key === 'Enter' && showList('watching')} aria-label={`Ver ${counts.watching} títulos em andamento`}><span className="stat-icon purple"><Play size={20} /></span><span><strong>{counts.watching}</strong><small>em andamento</small></span><p>{counts.watching ? 'Tem história rolando' : 'Nada em andamento'}</p></article>
             <article className="stat-card" role="button" tabIndex={0} onClick={() => showList('watched')} onKeyDown={(event) => event.key === 'Enter' && showList('watched')} aria-label={`Ver ${counts.watched} títulos já vistos`}><span className="stat-icon green"><Check size={20} /></span><span><strong>{counts.watched}</strong><small>já vistos</small></span><p>{counts.watched ? 'Memórias do sofá' : 'Comecem a assistir'}</p></article>

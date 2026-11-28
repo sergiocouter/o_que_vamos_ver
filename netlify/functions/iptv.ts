@@ -1,19 +1,22 @@
 import { getStore } from '@netlify/blobs'
-import { createMatcher, type IptvIndex, type IptvMatcher, type IptvQueryItem } from '../lib/iptv.ts'
+import { createMatcher, usableIndex, type IptvIndex, type IptvMatcher, type IptvQueryItem } from '../lib/iptv.ts'
 
 // Selo "Tem no IPTV": recebe os títulos da lista e devolve os ids dos que existem no catálogo do provedor.
+// Devolve também os canais de esporte do card "Ao vivo no IPTV".
 
 const MAX_ITEMS = 1000
 const CACHE_MS = 5 * 60 * 1000
 
-let cached: { matcher: IptvMatcher; at: number } | undefined
+type Loaded = { matcher: IptvMatcher; sports: string[] }
+let cached: (Loaded & { at: number }) | undefined
 
-async function getMatcher(): Promise<IptvMatcher> {
+async function load(): Promise<Loaded> {
   const now = Date.now()
-  if (cached && now - cached.at < CACHE_MS) return cached.matcher
+  if (cached && now - cached.at < CACHE_MS) return cached
   const index = (await getStore('iptv').get('index', { type: 'json' })) as IptvIndex | null
-  cached = { matcher: createMatcher(index, new Date(now)), at: now }
-  return cached.matcher
+  const at = new Date(now)
+  cached = { matcher: createMatcher(index, at), sports: usableIndex(index, at)?.sports ?? [], at: now }
+  return cached
 }
 
 function json(body: unknown, status = 200) {
@@ -52,9 +55,10 @@ export default async function handler(request: Request) {
   const items = rawItems.map(toQueryItem).filter((item): item is IptvQueryItem => item !== null)
 
   try {
-    return json({ available: (await getMatcher())(items) })
+    const { matcher, sports } = await load()
+    return json({ available: matcher(items), sports })
   } catch (error) {
     console.error(`Selo do IPTV: falha ao ler o índice. ${error instanceof Error ? error.message : String(error)}`)
-    return json({ available: [] })
+    return json({ available: [], sports: [] })
   }
 }

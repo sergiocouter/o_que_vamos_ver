@@ -23,6 +23,8 @@ export interface IptvIndex {
   status: 'active' | 'inactive'
   movie: KindIndex
   tv: KindIndex
+  /** Canais de esporte ao vivo, sem a qualidade ("SporTV 2", "ESPN 4"). Ausente em índices antigos. */
+  sports?: string[]
 }
 
 export interface IptvQueryItem {
@@ -79,23 +81,50 @@ function indexKind(items: RawXtreamItem[]): KindIndex {
   return { tmdb: [...tmdb], names }
 }
 
-export function buildIptvIndex(vod: RawXtreamItem[], series: RawXtreamItem[], now: Date): IptvIndex {
-  return { version: 1, updatedAt: now.toISOString(), status: 'active', movie: indexKind(vod), tv: indexKind(series) }
+const SPORTS_CHANNEL = /^\s*(sportv|espn|premiere|ge ?tv|caz[eé] ?tv)\b/i
+const QUALITY = /\b(fhd|uhd|hd|sd|4k|h\.?265|hevc)\b/gi
+
+/** Canais de esporte do card "Ao vivo no IPTV", agrupando as qualidades (FHD/HD/SD/H265) num nome só. */
+export function sportsChannels(live: RawXtreamItem[]): string[] {
+  const byKey = new Map<string, string>()
+  for (const { name } of live) {
+    if (typeof name !== 'string' || !SPORTS_CHANNEL.test(name)) continue
+    const family = name.replace(/\[[^\]]*\]/g, ' ').replace(/[¹²³]/g, ' ').replace(QUALITY, ' ').replace(/\s+/g, ' ').trim()
+    const key = family.toLowerCase()
+    if (family && !byKey.has(key)) byKey.set(key, family)
+  }
+  return [...byKey.values()].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }))
+}
+
+export function buildIptvIndex(vod: RawXtreamItem[], series: RawXtreamItem[], now: Date, live: RawXtreamItem[] = []): IptvIndex {
+  return {
+    version: 1,
+    updatedAt: now.toISOString(),
+    status: 'active',
+    movie: indexKind(vod),
+    tv: indexKind(series),
+    sports: sportsChannels(live),
+  }
 }
 
 export function inactiveIndex(now: Date): IptvIndex {
-  return { version: 1, updatedAt: now.toISOString(), status: 'inactive', movie: { tmdb: [], names: {} }, tv: { tmdb: [], names: {} } }
+  return { version: 1, updatedAt: now.toISOString(), status: 'inactive', movie: { tmdb: [], names: {} }, tv: { tmdb: [], names: {} }, sports: [] }
 }
 
 /** Índice com mais de 3 dias (a sincronização vem falhando) não mostra selo, para não prometer o que pode ter saído. */
 export const MAX_INDEX_AGE_MS = 3 * 24 * 3600 * 1000
 
+/** O índice só vale se a conta está ativa e a atualização é recente. */
+export function usableIndex(index: IptvIndex | null | undefined, now: Date): IptvIndex | null {
+  if (!index || index.status !== 'active' || now.getTime() - Date.parse(index.updatedAt) > MAX_INDEX_AGE_MS) return null
+  return index
+}
+
 export type IptvMatcher = (items: IptvQueryItem[]) => string[]
 
-export function createMatcher(index: IptvIndex | null | undefined, now: Date): IptvMatcher {
-  if (!index || index.status !== 'active' || now.getTime() - Date.parse(index.updatedAt) > MAX_INDEX_AGE_MS) {
-    return () => []
-  }
+export function createMatcher(rawIndex: IptvIndex | null | undefined, now: Date): IptvMatcher {
+  const index = usableIndex(rawIndex, now)
+  if (!index) return () => []
   const kinds = {
     movie: { tmdb: new Set(index.movie.tmdb), names: index.movie.names },
     tv: { tmdb: new Set(index.tv.tmdb), names: index.tv.names },

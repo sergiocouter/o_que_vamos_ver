@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildIptvIndex, cleanTitle, createMatcher, inactiveIndex, type IptvQueryItem } from './iptv.ts'
+import { buildIptvIndex, cleanTitle, createMatcher, inactiveIndex, sportsChannels, usableIndex, type IptvQueryItem } from './iptv.ts'
 
 const now = new Date('2026-11-28T12:00:00Z')
 
@@ -52,6 +52,22 @@ test('conta inativa, índice ausente ou velho: nenhum selo', () => {
   assert.deepEqual(createMatcher(null, now)(items), [])
   const old = buildIptvIndex(vod, series, new Date('2026-11-20T12:00:00Z'))
   assert.deepEqual(createMatcher(old, now)(items), [])
+})
+
+test('canais de esporte: agrupa qualidades, ignora o resto e ordena', () => {
+  const live = [
+    { name: 'SporTV 2 FHD [H265]' }, { name: 'SporTV 2 HD' }, { name: 'SporTV FHD' }, { name: 'SporTV 10 SD' },
+    { name: 'Premiere Clubes FHD ²' }, { name: 'ESPN 4 FHD' }, { name: 'CAZÉ TV 01' }, { name: 'GE TV HD' },
+    { name: 'RECORD CAMPOS DOS GOYTACAZES HD' }, { name: 'Globo SP HD' }, { name: 'MX: Garage TV HD' }, { name: 42 },
+  ]
+  assert.deepEqual(sportsChannels(live), ['CAZÉ TV 01', 'ESPN 4', 'GE TV', 'Premiere Clubes', 'SporTV', 'SporTV 2', 'SporTV 10'])
+  assert.deepEqual(buildIptvIndex([], [], now, live).sports?.length, 7)
+})
+
+test('usableIndex: só conta ativa e recente', () => {
+  assert.equal(usableIndex(inactiveIndex(now), now), null)
+  assert.equal(usableIndex(buildIptvIndex([], [], new Date('2026-11-20T12:00:00Z')), now), null)
+  assert.ok(usableIndex(buildIptvIndex([], [], now), now))
 })
 
 test('nome que coincide com propriedade de objeto não quebra', () => {

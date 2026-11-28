@@ -28,10 +28,12 @@ function isActive(info: unknown): boolean {
 /** Conta recusada ou expirada vira índice inativo (some o selo); falha de rede lança erro. */
 export async function fetchIptvIndex(creds: XtreamCreds, fetchJson: FetchJson, now: Date): Promise<IptvIndex> {
   if (!isActive(await fetchJson(xtreamApiUrl(creds)))) return inactiveIndex(now)
-  const [vod, series] = await Promise.all([
+  const [vod, series, live] = await Promise.all([
     fetchJson(xtreamApiUrl(creds, 'get_vod_streams')),
     fetchJson(xtreamApiUrl(creds, 'get_series')),
+    // Canais ao vivo só alimentam o card de esporte: se falhar, segue sem ele.
+    fetchJson(xtreamApiUrl(creds, 'get_live_streams')).catch(() => []),
   ])
   if (!Array.isArray(vod) || !Array.isArray(series)) throw new Error('O provedor não devolveu as listas de filmes e séries.')
-  return buildIptvIndex(vod as RawXtreamItem[], series as RawXtreamItem[], now)
+  return buildIptvIndex(vod as RawXtreamItem[], series as RawXtreamItem[], now, Array.isArray(live) ? (live as RawXtreamItem[]) : [])
 }

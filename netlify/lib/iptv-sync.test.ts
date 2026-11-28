@@ -19,10 +19,23 @@ test('conta ativa: índice com filmes e séries', async () => {
     info: { user_info: { auth: 1, status: 'Active' } },
     get_vod_streams: [{ name: 'Filme', tmdb_id: '7' }],
     get_series: [{ name: 'Série', tmdb_id: 9 }],
+    get_live_streams: [{ name: 'ESPN 2 HD' }, { name: 'Globo SP' }],
   }), now)
   assert.equal(index.status, 'active')
   assert.deepEqual(index.movie.tmdb, [7])
   assert.deepEqual(index.tv.tmdb, [9])
+  assert.deepEqual(index.sports, ['ESPN 2'])
+})
+
+test('falha nos canais ao vivo não derruba o índice', async () => {
+  const fetchJson: FetchJson = async (url) => {
+    const action = new URL(url).searchParams.get('action')
+    if (action === 'get_live_streams') throw new Error('timeout')
+    return action ? [] : { user_info: { auth: 1, status: 'Active' } }
+  }
+  const index = await fetchIptvIndex(creds, fetchJson, now)
+  assert.equal(index.status, 'active')
+  assert.deepEqual(index.sports, [])
 })
 
 test('conta expirada ou recusada: índice inativo, sem baixar o catálogo', async () => {

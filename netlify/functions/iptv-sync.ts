@@ -30,7 +30,7 @@ export default async function handler() {
       new Date(),
     )
     await getStore('iptv').setJSON('index', index)
-    const summary = `Selo do IPTV: conta ${index.status === 'active' ? 'ativa' : 'inativa'}, ${index.movie.tmdb.length} filmes e ${index.tv.tmdb.length} séries com id do TMDB.`
+    const summary = `Selo do IPTV: conta ${index.status === 'active' ? 'ativa' : 'inativa'}, ${index.movie.tmdb.length} filmes e ${index.tv.tmdb.length} séries com id do TMDB, ${index.sports?.length ?? 0} canais de esporte.`
     console.log(summary)
     return new Response(summary)
   } catch (error) {

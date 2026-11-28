@@ -478,6 +478,21 @@ legend { margin-bottom: 9px; color: #46414b; font-size: 12px; font-weight: 700; 
   .view-actions { justify-self: start; }
 }
 
+/* Card "Ao vivo no IPTV" (canal de esporte sorteado) ao lado da indicação do dia */
+.sports-insight { background: linear-gradient(125deg, #163f2c 0%, #1e6b46 58%, #2a8a5a); box-shadow: 0 14px 30px rgba(22,63,44,.18); }
+.sports-insight p { color: #cfe8da; }
+.sports-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.sports-actions a { display: inline-flex; align-items: center; gap: 6px; color: white; font-size: 11px; font-weight: 700; text-decoration: none; }
+.main-insight .sports-actions button { color: #cfe8da; font-weight: 600; }
+.dashboard-cards.with-sports { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.dashboard-cards.with-sports > .main-insight { grid-column: span 3; }
+.dashboard-cards.with-sports > .stat-card { grid-column: span 2; }
+@media (max-width: 980px) {
+  .dashboard-cards.with-sports { grid-template-columns: repeat(3, 1fr); }
+  .dashboard-cards.with-sports > .main-insight { grid-column: 1 / -1; }
+  .dashboard-cards.with-sports > .stat-card { grid-column: auto; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
