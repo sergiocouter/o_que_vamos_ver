@@ -25,6 +25,7 @@ import {
   X,
 } from 'lucide-react'
 import { addItem, DEMO_USER_ID, listItems, removeItem, saveMyRating, updateItem } from '../services/library'
+import { getIptvAvailability } from '../services/iptv'
 import { getDailyRecommendation } from '../lib/dailyRecommendation'
 import { clearPendingInvite, getPendingInvite, inviteLink } from '../lib/invite'
 import { formatRating } from '../lib/ratings'
@@ -77,6 +78,8 @@ const addedLabel = (value: string) => {
 
 export function LibraryApp({ household, userId, displayName, isDemo, onSignOut }: LibraryAppProps) {
   const [items, setItems] = useState<LibraryItem[]>([])
+  // Selo "Tem no IPTV": ids dos títulos que existem no catálogo do provedor.
+  const [inIptv, setInIptv] = useState<ReadonlySet<string>>(() => new Set())
   const [mediaFilter, setMediaFilter] = useState<'all' | MediaType>('all')
   const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(true)
@@ -99,6 +102,19 @@ export function LibraryApp({ household, userId, displayName, isDemo, onSignOut }
   // Ação para depois de um voltar (ex.: fechar o menu e então trocar de lista).
   const afterPop = useRef<((screen: Screen) => void) | null>(null)
   const librarySection = useRef<HTMLElement>(null)
+
+  // Só consulta de novo quando muda algo que influencia o casamento (entrou/saiu título, outro nome).
+  const iptvQueryKey = items.map((item) => `${item.id}|${item.tmdbId ?? ''}|${item.title}`).join('\n')
+  const itemsRef = useRef(items)
+  itemsRef.current = items
+  useEffect(() => {
+    if (!iptvQueryKey) return
+    const controller = new AbortController()
+    getIptvAvailability(itemsRef.current, controller.signal)
+      .then(setInIptv)
+      .catch(() => undefined)
+    return () => controller.abort()
+  }, [iptvQueryKey])
 
   // Link de convite aberto por quem já tem casa: descarta e, se for de outra casa, avisa.
   const showsInviteNotice = useRef(toast !== null)
@@ -414,6 +430,7 @@ export function LibraryApp({ household, userId, displayName, isDemo, onSignOut }
                       <div className="poster-wrap">
                         <Poster src={item.posterUrl} title={item.title} />
                         <span className={`status-badge ${item.status}`}>{item.status === 'watchlist' ? <Flame size={12} /> : item.status === 'watching' ? <Play size={12} /> : <Check size={12} />}{STATUS_LABELS[item.status]}</span>
+                        {inIptv.has(item.id) && <span className="iptv-badge" title="Tem no IPTV"><Tv size={11} /> IPTV</span>}
                       </div>
                       <div className="title-card-copy">
                         <div className="card-meta">
@@ -474,6 +491,7 @@ export function LibraryApp({ household, userId, displayName, isDemo, onSignOut }
           onOpenItem={openTitle}
           onPreview={previewSimilar}
           me={me}
+          inIptv={inIptv.has(selectedItem.id)}
         />
       )}
       {toast && <div className="toast"><Check size={17} /> {toast}</div>}

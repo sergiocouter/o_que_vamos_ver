@@ -1,0 +1,37 @@
+// Baixa o catálogo do provedor Xtream e monta o índice do selo "Tem no IPTV".
+// As URLs levam usuário e senha: nunca registrar URL nem corpo de resposta em log.
+
+import { buildIptvIndex, inactiveIndex, type IptvIndex, type RawXtreamItem } from './iptv.ts'
+
+export interface XtreamCreds {
+  server: string
+  username: string
+  password: string
+}
+
+export type FetchJson = (url: string) => Promise<unknown>
+
+export function xtreamApiUrl({ server, username, password }: XtreamCreds, action?: string): string {
+  const base = (/^https?:\/\//i.test(server) ? server : `http://${server}`).replace(/\/+$/, '')
+  const url = new URL(`${base}/player_api.php`)
+  url.searchParams.set('username', username)
+  url.searchParams.set('password', password)
+  if (action) url.searchParams.set('action', action)
+  return url.toString()
+}
+
+function isActive(info: unknown): boolean {
+  const user = (info as { user_info?: { auth?: unknown; status?: unknown } } | null)?.user_info
+  return Number(user?.auth) === 1 && user?.status === 'Active'
+}
+
+/** Conta recusada ou expirada vira índice inativo (some o selo); falha de rede lança erro. */
+export async function fetchIptvIndex(creds: XtreamCreds, fetchJson: FetchJson, now: Date): Promise<IptvIndex> {
+  if (!isActive(await fetchJson(xtreamApiUrl(creds)))) return inactiveIndex(now)
+  const [vod, series] = await Promise.all([
+    fetchJson(xtreamApiUrl(creds, 'get_vod_streams')),
+    fetchJson(xtreamApiUrl(creds, 'get_series')),
+  ])
+  if (!Array.isArray(vod) || !Array.isArray(series)) throw new Error('O provedor não devolveu as listas de filmes e séries.')
+  return buildIptvIndex(vod as RawXtreamItem[], series as RawXtreamItem[], now)
+}

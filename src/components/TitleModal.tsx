@@ -23,6 +23,8 @@ interface TitleModalProps {
   onPreview: (result: SearchResult) => void
   /** Quem está usando o app: só a nota dessa pessoa é editável. */
   me: { id: string; name: string }
+  /** Existe no catálogo do provedor IPTV (selo "Tem no IPTV"). */
+  inIptv?: boolean
 }
 
 type TrailerEntry = { trailer: TmdbTrailer | null; error: boolean }
@@ -30,7 +32,7 @@ type TrailerEntry = { trailer: TmdbTrailer | null; error: boolean }
 const dateLabel = (value?: string) =>
   value ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' }).format(new Date(value)) : '—'
 
-export function TitleModal({ item, onClose, onSave, onDelete, findInList, onOpenItem, onPreview, me }: TitleModalProps) {
+export function TitleModal({ item, onClose, onSave, onDelete, findInList, onOpenItem, onPreview, me, inIptv = false }: TitleModalProps) {
   const [draft, setDraft] = useState(item)
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -129,7 +131,10 @@ export function TitleModal({ item, onClose, onSave, onDelete, findInList, onOpen
             <span className="eyebrow light">{MEDIA_LABELS[draft.mediaType]} · {draft.releaseYear ?? 'ANO NÃO INFORMADO'}</span>
             <h2 id="detail-title">{draft.title}</h2>
             {draft.originalTitle && draft.originalTitle !== draft.title && <p>{draft.originalTitle}</p>}
-            <div className="genre-row">{draft.genres.map((genre) => <span key={genre}>{genre}</span>)}</div>
+            <div className="genre-row">
+              {inIptv && <span className="iptv-chip"><Check size={10} /> Tem no IPTV</span>}
+              {draft.genres.map((genre) => <span key={genre}>{genre}</span>)}
+            </div>
             <a className="primary-button iptv-button" href={iptvSearchUrl(draft.title)} target="_blank" rel="noopener noreferrer">
               <Tv size={16} /> Assistir no IPTV
             </a>

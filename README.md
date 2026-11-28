@@ -98,6 +98,17 @@ Para testar sem esperar as 19h: Netlify > **Logs & metrics > Functions > daily-r
 
 No iPhone, o push só funciona com o app instalado na tela de início (iOS 16.4+).
 
+## 6. IPTV: botão "Assistir no IPTV" e selo "Tem no IPTV"
+
+O botão no detalhe do título abre o app **Stream** (projeto separado, `https://meu-steam.netlify.app`) já buscando o título. A fonte IPTV é cadastrada no Stream, em cada aparelho.
+
+O selo mostra, no cartão e no detalhe, quais títulos existem no catálogo do provedor (Xtream Codes). Todo dia às 6h (Brasília) a função `iptv-sync` baixa o catálogo e guarda só um índice (ids do TMDB e nomes) no Netlify Blobs; a função `iptv` responde quais títulos da lista estão nele.
+
+1. No Netlify, cadastre com escopo **Functions**: `IPTV_SERVER` (ex.: `http://servidor.com`), `IPTV_USERNAME` e `IPTV_PASSWORD`. A senha fica só nas funções; nunca vai para o navegador nem para o Supabase.
+2. Faça o deploy e rode Netlify > **Logs & metrics > Functions > iptv-sync > Run now** (também depois de trocar de provedor).
+
+Conta expirada ou recusada some com os selos na próxima atualização; se a atualização falhar por 3 dias seguidos, os selos também somem.
+
 ## Instalar no celular
 
 - **Android/Chrome:** abra o site e toque em **Instalar aplicativo** ou use o menu > **Adicionar à tela inicial**.
