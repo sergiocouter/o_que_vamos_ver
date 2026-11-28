@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ArrowRightLeft, CalendarDays, Check, Flame, LoaderCircle, Play, Save, Star, Trash2, UserRoundPlus, X } from 'lucide-react'
+import { ArrowRightLeft, CalendarDays, Check, Flame, LoaderCircle, Play, Save, Star, Trash2, Tv, UserRoundPlus, X } from 'lucide-react'
+import { iptvSearchUrl } from '../lib/iptv'
 import { MEDIA_LABELS, STATUS_LABELS, type LibraryItem, type SearchResult, type WatchStatus } from '../types'
 import { withNewStatus } from '../services/library'
 import { relativeTime, wasMoved } from '../lib/dates'
@@ -129,6 +130,9 @@ export function TitleModal({ item, onClose, onSave, onDelete, findInList, onOpen
             <h2 id="detail-title">{draft.title}</h2>
             {draft.originalTitle && draft.originalTitle !== draft.title && <p>{draft.originalTitle}</p>}
             <div className="genre-row">{draft.genres.map((genre) => <span key={genre}>{genre}</span>)}</div>
+            <a className="primary-button iptv-button" href={iptvSearchUrl(draft.title)} target="_blank" rel="noopener noreferrer">
+              <Tv size={16} /> Assistir no IPTV
+            </a>
           </div>
         </div>
         <div className="detail-body">

@@ -313,6 +313,7 @@ legend { margin-bottom: 9px; color: #46414b; font-size: 12px; font-weight: 700; 
 .detail-title-copy h2 { margin: 9px 0 5px; color: white; font-size: 28px; }
 .detail-title-copy > p { margin-bottom: 12px; color: #cbc1d3; font-size: 12px; }
 .genre-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.iptv-button { min-height: 36px; margin-top: 12px; padding: 8px 14px; font-size: 13px; text-decoration: none; }
 .genre-row span { padding: 4px 8px; color: #eee8f1; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; font-size: 9px; }
 .detail-body { display: grid; grid-template-columns: 1.65fr 1fr; }
 .detail-main { display: grid; gap: 25px; padding: 26px 30px 30px; }
