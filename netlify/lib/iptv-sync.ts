@@ -11,6 +11,21 @@ export interface XtreamCreds {
 
 export type FetchJson = (url: string) => Promise<unknown>
 
+/**
+ * Provedor usado pela atualização: o salvo no banco (IPTV da casa, o mais recente) e, sem ele,
+ * as variáveis IPTV_SERVER / IPTV_USERNAME / IPTV_PASSWORD.
+ */
+export function chooseIptvCreds(
+  saved: Partial<XtreamCreds> | null | undefined,
+  env: Record<string, string | undefined>,
+): XtreamCreds | null {
+  if (saved?.server && saved.username && saved.password) {
+    return { server: saved.server, username: saved.username, password: saved.password }
+  }
+  const { IPTV_SERVER: server, IPTV_USERNAME: username, IPTV_PASSWORD: password } = env
+  return server && username && password ? { server, username, password } : null
+}
+
 export function xtreamApiUrl({ server, username, password }: XtreamCreds, action?: string): string {
   const base = (/^https?:\/\//i.test(server) ? server : `http://${server}`).replace(/\/+$/, '')
   const url = new URL(`${base}/player_api.php`)

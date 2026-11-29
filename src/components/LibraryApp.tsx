@@ -25,7 +25,8 @@ import {
   X,
 } from 'lucide-react'
 import { addItem, DEMO_USER_ID, listItems, removeItem, saveMyRating, updateItem } from '../services/library'
-import { getIptvInfo } from '../services/iptv'
+import { getHouseholdIptv, getIptvInfo } from '../services/iptv'
+import type { IptvSource } from '../lib/iptv'
 import { SportsPick } from './SportsPick'
 import { getDailyRecommendation } from '../lib/dailyRecommendation'
 import { clearPendingInvite, getPendingInvite, inviteLink } from '../lib/invite'
@@ -82,6 +83,16 @@ export function LibraryApp({ household, userId, displayName, isDemo, onSignOut }
   // Selo "Tem no IPTV" (ids dos títulos no catálogo do provedor) e canais do card de esporte.
   const [inIptv, setInIptv] = useState<ReadonlySet<string>>(() => new Set())
   const [sportsChannels, setSportsChannels] = useState<string[]>([])
+  // Provedor da casa: vai nos links do IPTV para o Stream se configurar sozinho no aparelho.
+  const [iptvSource, setIptvSource] = useState<IptvSource | null>(null)
+  useEffect(() => {
+    if (isDemo) return
+    let active = true
+    getHouseholdIptv(household.id)
+      .then((found) => active && setIptvSource(found))
+      .catch(() => undefined)
+    return () => { active = false }
+  }, [household.id, isDemo])
   const [mediaFilter, setMediaFilter] = useState<'all' | MediaType>('all')
   const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(true)
@@ -413,7 +424,7 @@ export function LibraryApp({ household, userId, displayName, isDemo, onSignOut }
               <div><span className="insight-icon"><Sparkles size={19} /></span><span className="eyebrow light">INDICAÇÃO DO DIA</span><h2>{dailyRecommendation ? dailyRecommendation.item.title : loading ? 'Escolhendo a indicação de hoje...' : 'Sua lista está pronta para novas histórias.'}</h2><p>{dailyRecommendation?.reason ?? (loading ? 'Um instante enquanto olhamos a lista da casa.' : 'Adicione um título que alguém indicou.')}</p><button onClick={() => dailyRecommendation ? openTitle(dailyRecommendation.item) : openAdd()}>{dailyRecommendation ? 'Ver indicação' : 'Adicionar agora'} <Play size={15} /></button></div>
               {dailyRecommendation?.item.posterUrl ? <div className="daily-pick-poster"><Poster src={dailyRecommendation.item.posterUrl} title={dailyRecommendation.item.title} /></div> : <div className="insight-art"><span className="art-disc" /><Clapperboard size={54} /></div>}
             </article>
-            {sportsChannels.length > 0 && <SportsPick channels={sportsChannels} />}
+            {sportsChannels.length > 0 && <SportsPick channels={sportsChannels} source={iptvSource} />}
             <article className="stat-card" role="button" tabIndex={0} onClick={() => showList('watchlist')} onKeyDown={(event) => event.key === 'Enter' && showList('watchlist')} aria-label={`Ver ${counts.watchlist} títulos na fila`}><span className="stat-icon warm"><Flame size={20} /></span><span><strong>{counts.watchlist}</strong><small>na fila</small></span><p>{counts.watchlist ? 'Escolham o próximo!' : 'Fila zerada'}</p></article>
             <article className="stat-card" role="button" tabIndex={0} onClick={() => showList('watching')} onKeyDown={(event) => event.key === 'Enter' && showList('watching')} aria-label={`Ver ${counts.watching} títulos em andamento`}><span className="stat-icon purple"><Play size={20} /></span><span><strong>{counts.watching}</strong><small>em andamento</small></span><p>{counts.watching ? 'Tem história rolando' : 'Nada em andamento'}</p></article>
             <article className="stat-card" role="button" tabIndex={0} onClick={() => showList('watched')} onKeyDown={(event) => event.key === 'Enter' && showList('watched')} aria-label={`Ver ${counts.watched} títulos já vistos`}><span className="stat-icon green"><Check size={20} /></span><span><strong>{counts.watched}</strong><small>já vistos</small></span><p>{counts.watched ? 'Memórias do sofá' : 'Comecem a assistir'}</p></article>
@@ -499,6 +510,7 @@ export function LibraryApp({ household, userId, displayName, isDemo, onSignOut }
           onPreview={previewSimilar}
           me={me}
           inIptv={inIptv.has(selectedItem.id)}
+          iptvSource={iptvSource}
         />
       )}
       {toast && <div className="toast"><Check size={17} /> {toast}</div>}

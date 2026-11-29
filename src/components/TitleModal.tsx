@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowRightLeft, CalendarDays, Check, Flame, LoaderCircle, Play, Save, Star, Trash2, Tv, UserRoundPlus, X } from 'lucide-react'
-import { iptvSearchUrl } from '../lib/iptv'
+import { iptvSearchUrl, type IptvSource } from '../lib/iptv'
 import { MEDIA_LABELS, STATUS_LABELS, type LibraryItem, type SearchResult, type WatchStatus } from '../types'
 import { withNewStatus } from '../services/library'
 import { relativeTime, wasMoved } from '../lib/dates'
@@ -25,6 +25,8 @@ interface TitleModalProps {
   me: { id: string; name: string }
   /** Existe no catálogo do provedor IPTV (selo "Tem no IPTV"). */
   inIptv?: boolean
+  /** Provedor da casa, levado no link para o Stream se configurar sozinho. */
+  iptvSource?: IptvSource | null
 }
 
 type TrailerEntry = { trailer: TmdbTrailer | null; error: boolean }
@@ -32,7 +34,7 @@ type TrailerEntry = { trailer: TmdbTrailer | null; error: boolean }
 const dateLabel = (value?: string) =>
   value ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' }).format(new Date(value)) : '—'
 
-export function TitleModal({ item, onClose, onSave, onDelete, findInList, onOpenItem, onPreview, me, inIptv = false }: TitleModalProps) {
+export function TitleModal({ item, onClose, onSave, onDelete, findInList, onOpenItem, onPreview, me, inIptv = false, iptvSource }: TitleModalProps) {
   const [draft, setDraft] = useState(item)
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -135,7 +137,7 @@ export function TitleModal({ item, onClose, onSave, onDelete, findInList, onOpen
               {inIptv && <span className="iptv-chip"><Check size={10} /> Tem no IPTV</span>}
               {draft.genres.map((genre) => <span key={genre}>{genre}</span>)}
             </div>
-            <a className="primary-button iptv-button" href={iptvSearchUrl(draft.title)} target="_blank" rel="noopener noreferrer">
+            <a className="primary-button iptv-button" href={iptvSearchUrl(draft.title, iptvSource)} target="_blank" rel="noopener noreferrer">
               <Tv size={16} /> Assistir no IPTV
             </a>
           </div>

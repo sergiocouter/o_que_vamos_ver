@@ -1,4 +1,18 @@
+import type { IptvSource } from '../lib/iptv'
+import { supabase } from '../lib/supabase'
 import type { LibraryItem } from '../types'
+
+/** Provedor IPTV da casa (só quem é da casa lê; sem cadastro → null). */
+export async function getHouseholdIptv(householdId: string): Promise<IptvSource | null> {
+  if (!supabase) return null
+  const { data, error } = await supabase
+    .from('household_iptv')
+    .select('server, username, password')
+    .eq('household_id', householdId)
+    .maybeSingle()
+  if (error || !data) return null
+  return { server: data.server, username: data.username, password: data.password }
+}
 
 export interface IptvInfo {
   /** Ids dos títulos que existem no catálogo IPTV (selo "Tem no IPTV"). */

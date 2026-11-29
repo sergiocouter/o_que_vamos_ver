@@ -295,3 +295,19 @@ select id, added_by, rating, coalesce(watched_at, status_changed_at)
 from public.titles
 where rating is not null and added_by is not null
 on conflict do nothing;
+
+-- IPTV da casa (ver migrations/2026-11-29-iptv-da-casa.sql)
+create table public.household_iptv (
+  household_id uuid primary key references public.households(id) on delete cascade,
+  server text not null,
+  username text not null,
+  password text not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.household_iptv enable row level security;
+
+revoke all on table public.household_iptv from anon, authenticated;
+grant select on table public.household_iptv to authenticated;
+
+create policy "iptv: members read" on public.household_iptv for select to authenticated using (public.is_household_member(household_id));

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fetchIptvIndex, xtreamApiUrl, type FetchJson } from './iptv-sync.ts'
+import { chooseIptvCreds, fetchIptvIndex, xtreamApiUrl, type FetchJson } from './iptv-sync.ts'
 
 const creds = { server: 'srv.tv/', username: 'ana', password: 's&nha' }
 const now = new Date('2026-11-28T12:00:00Z')
@@ -8,6 +8,14 @@ const now = new Date('2026-11-28T12:00:00Z')
 function fakeFetch(responses: Record<string, unknown>): FetchJson {
   return async (url) => responses[new URL(url).searchParams.get('action') ?? 'info']
 }
+
+test('provedor: o salvo no banco vale mais que as variáveis; sem nenhum, null', () => {
+  const env = { IPTV_SERVER: 'http://env.tv', IPTV_USERNAME: 'e', IPTV_PASSWORD: 'p' }
+  assert.deepEqual(chooseIptvCreds({ server: 'http://db.tv', username: 'd', password: 'q' }, env), { server: 'http://db.tv', username: 'd', password: 'q' })
+  assert.deepEqual(chooseIptvCreds(null, env), { server: 'http://env.tv', username: 'e', password: 'p' })
+  assert.deepEqual(chooseIptvCreds({ server: 'http://db.tv' }, env), { server: 'http://env.tv', username: 'e', password: 'p' })
+  assert.equal(chooseIptvCreds(null, {}), null)
+})
 
 test('monta a URL do player_api com http por padrão e codifica a senha', () => {
   assert.equal(xtreamApiUrl(creds, 'get_series'), 'http://srv.tv/player_api.php?username=ana&password=s%26nha&action=get_series')
